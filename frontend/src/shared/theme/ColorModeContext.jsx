@@ -33,9 +33,30 @@ const getDesignTokens = (mode) => ({
     body2: { lineHeight: 1.55 },
   },
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        html: { scrollBehavior: 'smooth' },
+        body: { transition: 'background-color 220ms ease, color 220ms ease' },
+        '@media (prefers-reduced-motion: reduce)': {
+          html: { scrollBehavior: 'auto' },
+          '*, *::before, *::after': {
+            animationDuration: '0.01ms !important',
+            animationIterationCount: '1 !important',
+            transitionDuration: '0.01ms !important',
+          },
+        },
+      },
+    },
     MuiButton: {
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 600, borderRadius: 12, minHeight: 40 },
+        root: {
+          textTransform: 'none',
+          fontWeight: 600,
+          borderRadius: 12,
+          minHeight: 40,
+          transition: 'transform 160ms ease, background-color 180ms ease, box-shadow 180ms ease',
+          '&:active': { transform: 'scale(0.98)' },
+        },
         contained: {
           backgroundColor: mode === 'light' ? '#1d1d1f' : '#f5f5f7',
           color: mode === 'light' ? '#ffffff' : '#1d1d1f',
@@ -53,10 +74,13 @@ const getDesignTokens = (mode) => ({
           borderColor: mode === 'light' ? '#e8e8ed' : '#303034',
           borderRadius: 20,
           backgroundImage: 'none',
+          transition: 'border-color 180ms ease, box-shadow 180ms ease, background-color 220ms ease',
         },
       },
     },
     MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 13 } } },
+    MuiIconButton: { styleOverrides: { root: { transition: 'transform 160ms ease, background-color 180ms ease', '&:active': { transform: 'scale(0.92)' } } } },
+    MuiLinearProgress: { styleOverrides: { bar: { transition: 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1)' } } },
     MuiTableCell: {
       styleOverrides: {
         root: { borderColor: mode === 'light' ? '#ededf0' : '#303034', padding: '14px 16px' },

@@ -24,8 +24,8 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded'
 import { formatMoney, useFinance } from '../../../shared/state/FinanceContext.jsx'
 import { useLocation, useNavigate } from 'react-router-dom'
-
-const DEMO_CREDENTIALS = { email: 'demo@finanzas.app', password: 'Finanzas2026!' }
+import { DEMO_CREDENTIALS } from '../../../shared/data/demoSeed.js'
+import SessionTransition from '../../../shared/components/SessionTransition.jsx'
 
 const fieldSx = {
   '& .MuiOutlinedInput-root': { borderRadius: 2.5, bgcolor: 'background.paper' },
@@ -36,7 +36,7 @@ export default function AuthPage() {
   const { user, profile, signIn, signOut, updateProfile } = useFinance()
   const location = useLocation()
   const navigate = useNavigate()
-  const [registering, setRegistering] = useState(false)
+  const [registering, setRegistering] = useState(() => Boolean(location.state?.register))
   const [notice, setNotice] = useState('')
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -45,6 +45,9 @@ export default function AuthPage() {
   const submitTimer = useRef(null)
 
   useEffect(() => () => window.clearTimeout(submitTimer.current), [])
+  useEffect(() => {
+    if (location.state?.register) setRegistering(true)
+  }, [location.state?.register])
 
   const handleAuth = (event) => {
     event.preventDefault()
@@ -65,7 +68,7 @@ export default function AuthPage() {
       signIn({ name, email: normalizedEmail })
       const destination = location.state?.from
       navigate(destination ? `${destination.pathname}${destination.search}${destination.hash}` : '/dashboard', { replace: true })
-    }, 850)
+    }, 1350)
   }
 
   const handleSettings = (event) => {
@@ -114,6 +117,7 @@ export default function AuthPage() {
   }
 
   return (
+    <>
     <Grid container spacing={{ xs: 0, md: 3 }} alignItems="stretch" sx={{ maxWidth: 1040, mx: 'auto', minHeight: { md: 590 } }}>
       <Grid size={{ xs: 12, md: 5 }} sx={{ display: { xs: 'none', md: 'block' } }}>
         <Paper
@@ -195,5 +199,11 @@ export default function AuthPage() {
         </Stack>
       </Grid>
     </Grid>
+    <SessionTransition
+      open={isSubmitting}
+      title={registering ? 'Creando tu cuenta' : 'Iniciando sesión'}
+      caption="Preparando tu espacio financiero…"
+    />
+    </>
   )
 }

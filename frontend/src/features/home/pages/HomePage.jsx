@@ -61,7 +61,8 @@ export default function HomePage() {
   useEffect(() => {
     if (location.hash) {
       window.requestAnimationFrame(() => {
-        document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
       })
     }
   }, [location.hash])
