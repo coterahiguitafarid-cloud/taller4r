@@ -1,0 +1,81 @@
+import { useState, useMemo } from 'react'
+
+export function useDashboard() {
+  const [dateRange, setDateRange] = useState({ start: null, end: null })
+  const [typeFilter, setTypeFilter] = useState('ALL')
+  const [categoryFilter, setCategoryFilter] = useState('ALL')
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const [transactions, setTransactions] = useState([])
+  const [categories] = useState([])
+  const [budgets] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  const kpis = useMemo(() => {
+    const currentMonth = new Date().getMonth()
+    const currentYear = new Date().getFullYear()
+
+    const monthlyTransactions = transactions.filter(t => {
+      if (!t.date) return false
+      const date = new Date(t.date)
+      return date.getMonth() === currentMonth && date.getFullYear() === currentYear
+    })
+
+    const totalIncome = monthlyTransactions
+      .filter(t => t.type === 'INCOME')
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0)
+
+    const totalExpense = monthlyTransactions
+      .filter(t => t.type === 'EXPENSE')
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0)
+
+    return {
+      totalIncome,
+      totalExpense,
+      balance: totalIncome - totalExpense,
+      savingsRate: totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0
+    }
+  }, [transactions])
+
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter(t => {
+      if (dateRange.start && new Date(t.date) < new Date(dateRange.start)) return false
+      if (dateRange.end && new Date(t.date) > new Date(dateRange.end)) return false
+      if (typeFilter !== 'ALL' && t.type !== typeFilter) return false
+      if (categoryFilter !== 'ALL' && t.categoryId !== categoryFilter) return false
+      if (searchQuery && !t.description?.toLowerCase().includes(searchQuery.toLowerCase())) return false
+      return true
+    })
+  }, [transactions, dateRange, typeFilter, categoryFilter, searchQuery])
+
+  const loadData = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+    } catch (err) {
+      setError(err.message || 'Error al cargar los datos')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return {
+    transactions: filteredTransactions,
+    categories,
+    budgets,
+    kpis,
+    loading,
+    error,
+    dateRange,
+    setDateRange,
+    typeFilter,
+    setTypeFilter,
+    categoryFilter,
+    setCategoryFilter,
+    searchQuery,
+    setSearchQuery,
+    loadData,
+    setTransactions
+  }
+}
