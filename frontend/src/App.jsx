@@ -1,6 +1,7 @@
 ﻿import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from './shared/components/AppLayout.jsx'
 import DashboardPage from './features/dashboard/pages/DashboardPage.jsx'
+<<<<<<< Updated upstream
 import HomePage from './features/home/pages/HomePage.jsx'
 import TransactionsPage from './features/transactions/pages/TransactionsPage.jsx'
 import CategoriesPage from './features/categories/pages/CategoriesPage.jsx'
@@ -15,6 +16,11 @@ function ProtectedRoute({ children }) {
 
   return user ? children : <Navigate to="/auth" replace state={{ from: location }} />
 }
+=======
+import TransactionsPage from './features/transactions/pages/TransactionsPage.jsx'
+import CategoriesPage from './features/categories/pages/CategoriesPage.jsx'
+import AuthPage from './features/auth/pages/AuthPage.jsx'
+>>>>>>> Stashed changes
 
 export default function App() {
   return (
