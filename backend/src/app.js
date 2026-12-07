@@ -7,6 +7,9 @@ import { errorHandler, notFound } from './middleware/error.js'
 import authRoutes from './modules/auth/auth.routes.js'
 import systemRoutes from './modules/system.routes.js'
 import userRoutes from './modules/users/user.routes.js'
+import categoriesRoutes from './modules/categories/categories.routes.js'
+import transactionsRoutes from './modules/transactions/transactions.routes.js'
+import budgetsRoutes from './modules/budgets/budgets.routes.js'
 
 const SWAGGER_CSP = [
   "default-src 'self'",
@@ -66,6 +69,9 @@ export async function createApp(options = {}) {
   app.use('/api', systemRoutes)
   app.use('/api/auth', authRoutes)
   app.use('/api/users', userRoutes)
+  app.use('/api/categories', categoriesRoutes)
+  app.use('/api/transactions', transactionsRoutes)
+  app.use('/api/budgets', budgetsRoutes)
 
   app.use(notFound)
   app.use(errorHandler)
