@@ -12,8 +12,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "test": "node --test test",
-    "test:watch": "node --test --watch test"
+    "test": "node --test \"test/*.test.js\"",
+    "test:watch": "node --test --watch \"test/*.test.js\""
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",

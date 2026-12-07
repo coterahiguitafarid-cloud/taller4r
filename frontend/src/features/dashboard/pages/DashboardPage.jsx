@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import {
   Avatar,
   Box,
@@ -42,38 +42,34 @@ function MetricCard({ title, value, caption, icon }) {
 }
 
 export default function DashboardPage() {
-  const { transactions, categories, profile } = useFinance()
-  const [month, setMonth] = useState('2026-12')
+  const { transactions, categories, profile, summary, summaryMonth, setSummaryMonth, loadSummary, filterTransactions } = useFinance()
+  const month = summaryMonth
   const monthTransactions = useMemo(
     () => transactions.filter((item) => item.date.startsWith(month)),
     [transactions, month],
   )
-  const income = monthTransactions
-    .filter((item) => item.type === 'income')
-    .reduce((sum, item) => sum + Number(item.amount), 0)
-  const expenses = monthTransactions
-    .filter((item) => item.type === 'expense')
-    .reduce((sum, item) => sum + Number(item.amount), 0)
-  const balance = income - expenses
+  const income = Number(summary.income) || 0
+  const expenses = Number(summary.expenses) || 0
+  const balance = Number(summary.balance) || income - expenses
   const budget = Number(profile.monthlyBudget) || 0
   const budgetUsed = budget ? Math.min((expenses / budget) * 100, 100) : 0
 
-  const groupedExpenses = categories
-    .filter((category) => category.type === 'expense')
-    .map((category) => ({
-      ...category,
-      amount: monthTransactions
-        .filter((item) => item.type === 'expense' && item.categoryId === category.id)
-        .reduce((sum, item) => sum + Number(item.amount), 0),
-    }))
+  const groupedExpenses = (summary.byCategory || [])
+    .map((category) => ({ id: category.categoryId, name: category.name, amount: Number(category.total) || 0 }))
     .filter((category) => category.amount > 0)
     .sort((a, b) => b.amount - a.amount)
 
   const monthOptions = Array.from({ length: 12 }, (_, index) => {
-    const date = new Date(Date.UTC(2026, 11 - index, 1))
+    const today = new Date()
+    const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - index, 1))
     return { value: date.toISOString().slice(0, 7), label: monthLabel(date.toISOString().slice(0, 7)) }
   })
   const currentMonthLabel = monthLabel(month)
+
+  useEffect(() => {
+    loadSummary(month)
+    filterTransactions({ from: `${month}-01`, to: `${month}-31` })
+  }, [month, loadSummary, filterTransactions])
 
   return (
     <Stack spacing={{ xs: 3, md: 3.5 }}>
@@ -86,7 +82,7 @@ export default function DashboardPage() {
           <Typography color="text.secondary" sx={{ mt: 0.75 }}>Este es el estado de tus finanzas.</Typography>
         </Box>
         <FormControl size="small" sx={{ minWidth: 185, alignSelf: { xs: 'flex-start', sm: 'auto' } }}>
-          <Select value={month} onChange={(event) => setMonth(event.target.value)} aria-label="Seleccionar mes" sx={{ borderRadius: 2.5, bgcolor: 'background.paper', textTransform: 'capitalize' }}>
+          <Select value={month} onChange={(event) => setSummaryMonth(event.target.value)} aria-label="Seleccionar mes" sx={{ borderRadius: 2.5, bgcolor: 'background.paper', textTransform: 'capitalize' }}>
             {monthOptions.map((option) => <MenuItem key={option.value} value={option.value} sx={{ textTransform: 'capitalize' }}>{option.label}</MenuItem>)}
           </Select>
         </FormControl>

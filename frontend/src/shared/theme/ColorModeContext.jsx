@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material'
 
 const ColorModeContext = createContext({ mode: 'light', toggleColorMode: () => {} })

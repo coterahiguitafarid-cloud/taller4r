@@ -208,7 +208,7 @@ export default function HomePage() {
           <Button component={RouterLink} to="/categories" color="inherit" variant="outlined" endIcon={<ArrowForwardRoundedIcon />} sx={{ borderRadius: 999, flexShrink: 0 }}>Ver presupuestos</Button>
         </CardContent>
       </Card>
-      <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>Vista previa basada en tus datos guardados en este dispositivo.</Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>Los importes se calculan con tus movimientos registrados en el servidor.</Typography>
     </Stack>
   )
 }

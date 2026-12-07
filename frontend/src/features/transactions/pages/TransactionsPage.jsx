@@ -1,18 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
-  Box, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle,
-  FormControl, Grid, IconButton, InputLabel, MenuItem, Select, Stack, Table,
+  Alert, Box, Button, Card, CardContent, CircularProgress, Dialog, DialogActions, DialogContent,
+  DialogTitle, FormControl, Grid, IconButton, InputLabel, MenuItem, Select, Stack, Table,
   TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
 import AddRoundedIcon from '@mui/icons-material/AddRounded'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { formatMoney, useFinance } from '../../../shared/state/FinanceContext.jsx'
+import { getApiError } from '../../../shared/services/api.js'
 
 const emptyForm = { description: '', amount: '', type: 'expense', categoryId: '', date: new Date().toISOString().slice(0, 10) }
 
 export default function TransactionsPage() {
-  const { transactions, categories, profile, saveTransaction, deleteTransaction } = useFinance()
+  const { transactions, categories, profile, loading, filterTransactions, saveTransaction, deleteTransaction } = useFinance()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
@@ -21,23 +22,47 @@ export default function TransactionsPage() {
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
+  const [actionError, setActionError] = useState('')
 
-  const filtered = useMemo(() => transactions
-    .filter((item) => typeFilter === 'all' || item.type === typeFilter)
-    .filter((item) => categoryFilter === 'all' || item.categoryId === categoryFilter)
-    .filter((item) => !fromDate || item.date >= fromDate)
-    .filter((item) => !toDate || item.date <= toDate)
-    .filter((item) => `${item.description} ${categories.find((category) => category.id === item.categoryId)?.name ?? ''}`.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => b.date.localeCompare(a.date)), [transactions, categories, typeFilter, categoryFilter, fromDate, toDate, search])
+  const apiParams = useMemo(() => {
+    const params = {}
+    if (search.trim()) params.search = search.trim()
+    if (typeFilter !== 'all') params.type = typeFilter.toUpperCase()
+    if (categoryFilter !== 'all') params.categoryId = categoryFilter
+    if (fromDate) params.from = fromDate
+    if (toDate) params.to = toDate
+    return params
+  }, [search, typeFilter, categoryFilter, fromDate, toDate])
 
-  const openCreate = () => { setEditing(null); setForm(emptyForm); setDialogOpen(true) }
-  const openEdit = (item) => { setEditing(item); setForm({ ...item, amount: String(item.amount) }); setDialogOpen(true) }
+  useEffect(() => {
+    const timer = window.setTimeout(() => filterTransactions(apiParams), 250)
+    return () => window.clearTimeout(timer)
+  }, [apiParams, filterTransactions])
+
+  const openCreate = () => { setEditing(null); setForm(emptyForm); setActionError(''); setDialogOpen(true) }
+  const openEdit = (item) => { setEditing(item); setForm({ ...item, amount: String(item.amount) }); setActionError(''); setDialogOpen(true) }
   const closeDialog = () => setDialogOpen(false)
-  const handleSubmit = (event) => {
+
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    saveTransaction({ ...form, ...(editing ? { id: editing.id } : {}), amount: Number(form.amount) })
-    closeDialog()
+    setActionError('')
+    try {
+      await saveTransaction({ ...form, ...(editing ? { id: editing.id } : {}), amount: Number(form.amount) }, apiParams)
+      closeDialog()
+    } catch (error) {
+      setActionError(getApiError(error, 'No se pudo guardar el movimiento'))
+    }
   }
+
+  const handleDelete = async (id) => {
+    setActionError('')
+    try {
+      await deleteTransaction(id, apiParams)
+    } catch (error) {
+      setActionError(getApiError(error, 'No se pudo eliminar el movimiento'))
+    }
+  }
+
   const formCategories = categories.filter((category) => category.type === form.type)
 
   return (
@@ -47,6 +72,8 @@ export default function TransactionsPage() {
         <Button variant="contained" color="inherit" startIcon={<AddRoundedIcon />} onClick={openCreate}>Nuevo movimiento</Button>
       </Stack>
 
+      {actionError && <Alert severity="warning" onClose={() => setActionError('')} sx={{ borderRadius: 2.5 }}>{actionError}</Alert>}
+
       <Card sx={{ borderRadius: 3 }}><CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
         <Grid container spacing={1.5}>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}><TextField fullWidth size="small" label="Buscar" value={search} onChange={(event) => setSearch(event.target.value)} /></Grid>
@@ -55,10 +82,11 @@ export default function TransactionsPage() {
           <Grid size={{ xs: 6, sm: 3, md: 2.25 }}><TextField fullWidth size="small" type="date" label="Desde" InputLabelProps={{ shrink: true }} value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></Grid>
           <Grid size={{ xs: 6, sm: 3, md: 2.25 }}><TextField fullWidth size="small" type="date" label="Hasta" InputLabelProps={{ shrink: true }} value={toDate} onChange={(event) => setToDate(event.target.value)} /></Grid>
         </Grid>
+        {loading && <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1.5 }}><CircularProgress size={15} /><Typography variant="caption" color="text.secondary">Actualizando…</Typography></Stack>}
       </CardContent></Card>
 
       <Stack spacing={1.25} sx={{ display: { xs: 'flex', sm: 'none' } }}>
-        {filtered.map((item) => {
+        {transactions.map((item) => {
           const category = categories.find((entry) => entry.id === item.categoryId)
           return <Card key={item.id} sx={{ borderRadius: 3 }}><CardContent sx={{ p: 2 }}>
             <Stack direction="row" spacing={1.5} alignItems="center">
@@ -70,18 +98,18 @@ export default function TransactionsPage() {
             </Stack>
             <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
               <IconButton aria-label={`Editar ${item.description}`} onClick={() => openEdit(item)} size="small"><EditOutlinedIcon fontSize="small" /></IconButton>
-              <IconButton aria-label={`Eliminar ${item.description}`} onClick={() => deleteTransaction(item.id)} size="small"><DeleteOutlineRoundedIcon fontSize="small" /></IconButton>
+              <IconButton aria-label={`Eliminar ${item.description}`} onClick={() => handleDelete(item.id)} size="small"><DeleteOutlineRoundedIcon fontSize="small" /></IconButton>
             </Stack>
           </CardContent></Card>
         })}
-        {filtered.length === 0 && <Card sx={{ borderRadius: 3 }}><CardContent sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>No hay movimientos que coincidan con estos filtros.</CardContent></Card>}
+        {transactions.length === 0 && <Card sx={{ borderRadius: 3 }}><CardContent sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>No hay movimientos que coincidan con estos filtros.</CardContent></Card>}
       </Stack>
 
       <Card sx={{ borderRadius: 3, overflow: 'hidden', display: { xs: 'none', sm: 'block' } }}>
         <TableContainer>
           <Table>
             <TableHead><TableRow><TableCell>Descripción</TableCell><TableCell>Categoría</TableCell><TableCell>Fecha</TableCell><TableCell>Tipo</TableCell><TableCell align="right">Monto</TableCell><TableCell align="right">Acciones</TableCell></TableRow></TableHead>
-            <TableBody>{filtered.map((item) => {
+            <TableBody>{transactions.map((item) => {
               const category = categories.find((entry) => entry.id === item.categoryId)
               return <TableRow key={item.id} hover>
                 <TableCell sx={{ fontWeight: 550 }}>{item.description}</TableCell>
@@ -91,10 +119,10 @@ export default function TransactionsPage() {
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{item.type === 'income' ? '+' : '−'}{formatMoney(item.amount, profile.currency)}</TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                   <IconButton aria-label={`Editar ${item.description}`} onClick={() => openEdit(item)} size="small"><EditOutlinedIcon fontSize="small" /></IconButton>
-                  <IconButton aria-label={`Eliminar ${item.description}`} onClick={() => deleteTransaction(item.id)} size="small"><DeleteOutlineRoundedIcon fontSize="small" /></IconButton>
+                  <IconButton aria-label={`Eliminar ${item.description}`} onClick={() => handleDelete(item.id)} size="small"><DeleteOutlineRoundedIcon fontSize="small" /></IconButton>
                 </TableCell>
               </TableRow>
-            })}{filtered.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ py: 6, color: 'text.secondary' }}>No hay movimientos que coincidan con estos filtros.</TableCell></TableRow>}</TableBody>
+            })}{transactions.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ py: 6, color: 'text.secondary' }}>No hay movimientos que coincidan con estos filtros.</TableCell></TableRow>}</TableBody>
           </Table>
         </TableContainer>
       </Card>

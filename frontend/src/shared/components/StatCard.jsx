@@ -1,4 +1,4 @@
-﻿import { Card, CardContent, Typography, Box } from '@mui/material'
+import { Card, CardContent, Typography, Box } from '@mui/material'
 
 export default function StatCard({ title, value, caption, color = 'primary.main' }) {
   return (

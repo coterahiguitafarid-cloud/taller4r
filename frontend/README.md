@@ -1,4 +1,4 @@
-﻿# Frontend - Administrador de Finanzas Personales
+# Frontend - Administrador de Finanzas Personales
 
 Base inicial con React + Vite, Material UI y arquitectura Feature-Based.
 

@@ -1,4 +1,4 @@
-﻿import { Router } from 'express'
+import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../../middleware/auth.js'
 import { validate } from '../../middleware/validate.js'
@@ -49,6 +49,84 @@ async function ensureCategory(prisma, userId, categoryId) {
   return category
 }
 
+/**
+ * @openapi
+ * /api/transactions:
+ *   get:
+ *     summary: Listar transacciones con filtros
+ *     description: Permite filtrar por rango de fechas, tipo, categoría y texto de la descripción.
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: from
+ *         schema: { type: string, format: date }
+ *         description: Fecha inicial (YYYY-MM-DD)
+ *       - in: query
+ *         name: to
+ *         schema: { type: string, format: date }
+ *         description: Fecha final (YYYY-MM-DD)
+ *       - in: query
+ *         name: type
+ *         schema: { type: string, enum: [INCOME, EXPENSE] }
+ *       - in: query
+ *         name: categoryId
+ *         schema: { type: string }
+ *       - in: query
+ *         name: search
+ *         schema: { type: string }
+ *         description: Búsqueda parcial e insensible a mayúsculas
+ *     responses:
+ *       200:
+ *         description: Lista de transacciones
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 transactions:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Transaction'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ *   post:
+ *     summary: Crear una transacción
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/TransactionRequest'
+ *           example:
+ *             amount: 185000
+ *             description: Mercado semanal
+ *             date: '2026-12-03'
+ *             type: EXPENSE
+ *             categoryId: clx0a1b2c3d4e5f6g7h8i9j0
+ *     responses:
+ *       201:
+ *         description: Transacción creada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 transaction:
+ *                   $ref: '#/components/schemas/Transaction'
+ *       400:
+ *         description: Categoría inválida para este usuario
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ */
 router.get('/', validate(listSchema, 'query'), asyncHandler(async (req, res) => {
   const prisma = req.app.locals.prisma
   const { from, to, type, categoryId, search } = req.query
@@ -70,6 +148,32 @@ router.get('/', validate(listSchema, 'query'), asyncHandler(async (req, res) => 
   res.json({ transactions: transactions.map(serialize) })
 }))
 
+/**
+ * @openapi
+ * /api/transactions/summary:
+ *   get:
+ *     summary: Resumen mensual
+ *     description: Devuelve ingresos, gastos, balance y totales por categoría de un mes.
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: month
+ *         schema: { type: string, example: '2026-12' }
+ *         description: Mes en formato YYYY-MM. Por defecto, el mes actual.
+ *     responses:
+ *       200:
+ *         description: Resumen del mes
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/MonthSummary'
+ *       400:
+ *         description: Mes inválido
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ */
 router.get('/summary', asyncHandler(async (req, res) => {
   const prisma = req.app.locals.prisma
   const month = String(req.query.month || new Date().toISOString().slice(0, 7))
@@ -123,6 +227,59 @@ router.post('/', validate(createSchema), asyncHandler(async (req, res) => {
   res.status(201).json({ transaction: serialize(tx) })
 }))
 
+/**
+ * @openapi
+ * /api/transactions/{id}:
+ *   put:
+ *     summary: Actualizar una transacción
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/TransactionRequest'
+ *     responses:
+ *       200:
+ *         description: Transacción actualizada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 transaction:
+ *                   $ref: '#/components/schemas/Transaction'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ *   delete:
+ *     summary: Eliminar una transacción
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       204:
+ *         description: Transacción eliminada
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 router.put('/:id', validate(idParam, 'params'), validate(updateSchema), asyncHandler(async (req, res) => {
   const prisma = req.app.locals.prisma
   const existing = await prisma.transaction.findFirst({ where: { id: req.params.id, userId: req.user.id } })
