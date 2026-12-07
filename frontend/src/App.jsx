@@ -1,27 +1,34 @@
-﻿import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+﻿import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AppLayout from './shared/components/AppLayout.jsx'
 import DashboardPage from './features/dashboard/pages/DashboardPage.jsx'
+import HomePage from './features/home/pages/HomePage.jsx'
 import TransactionsPage from './features/transactions/pages/TransactionsPage.jsx'
 import CategoriesPage from './features/categories/pages/CategoriesPage.jsx'
 import AuthPage from './features/auth/pages/AuthPage.jsx'
-import ProfilePage from './features/profile/pages/ProfilePage.jsx'
-import ProtectedRoute from './shared/components/ProtectedRoute.jsx'
+import { FinanceProvider, useFinance } from './shared/state/FinanceContext.jsx'
+
+function ProtectedRoute({ children }) {
+  const { user } = useFinance()
+  const location = useLocation()
+
+  return user ? children : <Navigate to="/auth" replace state={{ from: location }} />
+}
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AppLayout>
-        <Routes>
-          <Route path="/auth" element={<AuthPage />} />
-          <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/transactions" element={<TransactionsPage />} />
-            <Route path="/categories" element={<CategoriesPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AppLayout>
+      <FinanceProvider>
+        <AppLayout>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+            <Route path="/transactions" element={<ProtectedRoute><TransactionsPage /></ProtectedRoute>} />
+            <Route path="/categories" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AppLayout>
+      </FinanceProvider>
     </BrowserRouter>
   )
 }

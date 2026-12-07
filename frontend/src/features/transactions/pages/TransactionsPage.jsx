@@ -1,159 +1,123 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
-  Alert, Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  IconButton, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
+  Box, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle,
+  FormControl, Grid, IconButton, InputLabel, MenuItem, Select, Stack, Table,
+  TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
-import EditIcon from '@mui/icons-material/Edit'
-import DeleteIcon from '@mui/icons-material/Delete'
-import AddIcon from '@mui/icons-material/Add'
-import { useTransactions } from '../hooks/useTransactions.js'
-import { useCategories } from '../../categories/hooks/useCategories.js'
-import { useAuth } from '../../auth/hooks/useAuth.jsx'
-import { formatMoney } from '../../../shared/utils/format.js'
-import { getApiError } from '../../../shared/services/api.js'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { formatMoney, useFinance } from '../../../shared/state/FinanceContext.jsx'
 
-const empty = { amount: '', description: '', date: new Date().toISOString().slice(0, 10), type: 'EXPENSE', categoryId: '' }
+const emptyForm = { description: '', amount: '', type: 'expense', categoryId: '', date: new Date().toISOString().slice(0, 10) }
 
 export default function TransactionsPage() {
-  const { user } = useAuth()
-  const currency = user?.currency || 'USD'
-  const { categories } = useCategories()
-  const { transactions, filters, setFilters, loading, error, reload, applyFilters, saveTransaction, deleteTransaction } = useTransactions()
-  const [open, setOpen] = useState(false)
+  const { transactions, categories, profile, saveTransaction, deleteTransaction } = useFinance()
+  const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState(empty)
-  const [saving, setSaving] = useState(false)
-  const [formError, setFormError] = useState('')
-  const [localSearch, setLocalSearch] = useState(filters.search || '')
+  const [form, setForm] = useState(emptyForm)
+  const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
 
-  const onChange = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }))
+  const filtered = useMemo(() => transactions
+    .filter((item) => typeFilter === 'all' || item.type === typeFilter)
+    .filter((item) => categoryFilter === 'all' || item.categoryId === categoryFilter)
+    .filter((item) => !fromDate || item.date >= fromDate)
+    .filter((item) => !toDate || item.date <= toDate)
+    .filter((item) => `${item.description} ${categories.find((category) => category.id === item.categoryId)?.name ?? ''}`.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => b.date.localeCompare(a.date)), [transactions, categories, typeFilter, categoryFilter, fromDate, toDate, search])
 
-  const openNew = () => { setEditing(null); setForm({ ...empty, categoryId: categories[0]?.id || '' }); setFormError(''); setOpen(true) }
-  const openEdit = (t) => { setEditing(t); setForm({ amount: t.amount, description: t.description || '', date: String(t.date).slice(0, 10), type: t.type, categoryId: t.categoryId }); setFormError(''); setOpen(true) }
-  const close = () => { if (!saving) setOpen(false) }
-
-  const handleSave = async () => {
-    setSaving(true)
-    setFormError('')
-    try {
-      await saveTransaction({ ...(editing ? { id: editing.id } : {}), ...form })
-      setOpen(false)
-      reload()
-    } catch (e) {
-      setFormError(getApiError(e, 'No se pudo guardar la transacción'))
-    } finally {
-      setSaving(false)
-    }
+  const openCreate = () => { setEditing(null); setForm(emptyForm); setDialogOpen(true) }
+  const openEdit = (item) => { setEditing(item); setForm({ ...item, amount: String(item.amount) }); setDialogOpen(true) }
+  const closeDialog = () => setDialogOpen(false)
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    saveTransaction({ ...form, ...(editing ? { id: editing.id } : {}), amount: Number(form.amount) })
+    closeDialog()
   }
-
-  const handleDelete = async (id) => {
-    if (!window.confirm('¿Eliminar esta transacción?')) return
-    try { await deleteTransaction(id) } catch (e) { alert(getApiError(e)) }
-  }
-
-  const onFilterChange = (name, value) => {
-    const next = { ...filters, [name]: value }
-    setFilters(next)
-  }
-
-  const apply = () => applyFilters({ ...filters, search: localSearch })
-
-  const rows = useMemo(() => transactions, [transactions])
+  const formCategories = categories.filter((category) => category.type === form.type)
 
   return (
     <Stack spacing={3}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={2}>
-        <div>
-          <Typography variant="h4" gutterBottom>Transacciones</Typography>
-          <Typography color="text.secondary">Registra y filtra tus ingresos y gastos.</Typography>
-        </div>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openNew} disabled={categories.length === 0}>
-          Nueva transacción
-        </Button>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} spacing={2}>
+        <BoxHeader title="Movimientos" subtitle="Todos tus ingresos y gastos, en un solo lugar." />
+        <Button variant="contained" color="inherit" startIcon={<AddRoundedIcon />} onClick={openCreate}>Nuevo movimiento</Button>
       </Stack>
 
-      {categories.length === 0 && <Alert severity="info">Primero crea una categoría para poder registrar transacciones.</Alert>}
-      {error && <Alert severity="error">{error}</Alert>}
+      <Card sx={{ borderRadius: 3 }}><CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+        <Grid container spacing={1.5}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><TextField fullWidth size="small" label="Buscar" value={search} onChange={(event) => setSearch(event.target.value)} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 2 }}><FormControl fullWidth size="small"><InputLabel>Tipo</InputLabel><Select label="Tipo" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><MenuItem value="all">Todos</MenuItem><MenuItem value="income">Ingreso</MenuItem><MenuItem value="expense">Gasto</MenuItem></Select></FormControl></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 2.5 }}><FormControl fullWidth size="small"><InputLabel>Categoría</InputLabel><Select label="Categoría" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><MenuItem value="all">Todas</MenuItem>{categories.map((category) => <MenuItem key={category.id} value={category.id}>{category.name}</MenuItem>)}</Select></FormControl></Grid>
+          <Grid size={{ xs: 6, sm: 3, md: 2.25 }}><TextField fullWidth size="small" type="date" label="Desde" InputLabelProps={{ shrink: true }} value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></Grid>
+          <Grid size={{ xs: 6, sm: 3, md: 2.25 }}><TextField fullWidth size="small" type="date" label="Hasta" InputLabelProps={{ shrink: true }} value={toDate} onChange={(event) => setToDate(event.target.value)} /></Grid>
+        </Grid>
+      </CardContent></Card>
 
-      <Card>
-        <CardContent>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'center' }}>
-            <TextField label="Buscar" value={localSearch} onChange={(e) => setLocalSearch(e.target.value)} size="small" fullWidth />
-            <TextField select label="Tipo" value={filters.type} onChange={(e) => onFilterChange('type', e.target.value)} size="small" sx={{ minWidth: 140 }}>
-              <MenuItem value="">Todos</MenuItem>
-              <MenuItem value="INCOME">Ingreso</MenuItem>
-              <MenuItem value="EXPENSE">Gasto</MenuItem>
-            </TextField>
-            <TextField select label="Categoría" value={filters.categoryId} onChange={(e) => onFilterChange('categoryId', e.target.value)} size="small" sx={{ minWidth: 180 }}>
-              <MenuItem value="">Todas</MenuItem>
-              {categories.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
-            </TextField>
-            <TextField label="Desde" type="date" value={filters.from} onChange={(e) => onFilterChange('from', e.target.value)} size="small" InputLabelProps={{ shrink: true }} sx={{ minWidth: 160 }} />
-            <TextField label="Hasta" type="date" value={filters.to} onChange={(e) => onFilterChange('to', e.target.value)} size="small" InputLabelProps={{ shrink: true }} sx={{ minWidth: 160 }} />
-            <Button variant="outlined" onClick={apply}>Filtrar</Button>
-          </Stack>
-        </CardContent>
-      </Card>
+      <Stack spacing={1.25} sx={{ display: { xs: 'flex', sm: 'none' } }}>
+        {filtered.map((item) => {
+          const category = categories.find((entry) => entry.id === item.categoryId)
+          return <Card key={item.id} sx={{ borderRadius: 3 }}><CardContent sx={{ p: 2 }}>
+            <Stack direction="row" spacing={1.5} alignItems="center">
+              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                <Typography variant="body1" fontWeight={600} noWrap>{item.description}</Typography>
+                <Typography variant="caption" color="text.secondary">{category?.name ?? 'Sin categoría'} · {item.date} · {item.type === 'income' ? 'Ingreso' : 'Gasto'}</Typography>
+              </Box>
+              <Typography variant="body2" fontWeight={650} sx={{ whiteSpace: 'nowrap' }}>{item.type === 'income' ? '+' : '−'}{formatMoney(item.amount, profile.currency)}</Typography>
+            </Stack>
+            <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1 }}>
+              <IconButton aria-label={`Editar ${item.description}`} onClick={() => openEdit(item)} size="small"><EditOutlinedIcon fontSize="small" /></IconButton>
+              <IconButton aria-label={`Eliminar ${item.description}`} onClick={() => deleteTransaction(item.id)} size="small"><DeleteOutlineRoundedIcon fontSize="small" /></IconButton>
+            </Stack>
+          </CardContent></Card>
+        })}
+        {filtered.length === 0 && <Card sx={{ borderRadius: 3 }}><CardContent sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>No hay movimientos que coincidan con estos filtros.</CardContent></Card>}
+      </Stack>
 
-      <TableContainer component={Paper}>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Fecha</TableCell>
-              <TableCell>Descripción</TableCell>
-              <TableCell>Categoría</TableCell>
-              <TableCell>Tipo</TableCell>
-              <TableCell align="right">Monto</TableCell>
-              <TableCell align="right">Acciones</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {!loading && rows.length === 0 && (
-              <TableRow><TableCell colSpan={6}><Typography color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>No hay transacciones.</Typography></TableCell></TableRow>
-            )}
-            {rows.map((t) => (
-              <TableRow key={t.id} hover>
-                <TableCell>{String(t.date).slice(0, 10)}</TableCell>
-                <TableCell>{t.description || '-'}</TableCell>
-                <TableCell>{t.category?.name || '-'}</TableCell>
-                <TableCell>
-                  <Chip size="small" label={t.type === 'INCOME' ? 'Ingreso' : 'Gasto'} color={t.type === 'INCOME' ? 'success' : 'error'} variant="outlined" />
-                </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 600, color: t.type === 'INCOME' ? 'success.main' : 'error.main' }}>
-                  {t.type === 'INCOME' ? '+' : '-'}{formatMoney(t.amount, currency)}
-                </TableCell>
-                <TableCell align="right">
-                  <IconButton size="small" onClick={() => openEdit(t)} aria-label="editar"><EditIcon fontSize="small" /></IconButton>
-                  <IconButton size="small" onClick={() => handleDelete(t.id)} aria-label="eliminar" color="error"><DeleteIcon fontSize="small" /></IconButton>
+      <Card sx={{ borderRadius: 3, overflow: 'hidden', display: { xs: 'none', sm: 'block' } }}>
+        <TableContainer>
+          <Table>
+            <TableHead><TableRow><TableCell>Descripción</TableCell><TableCell>Categoría</TableCell><TableCell>Fecha</TableCell><TableCell>Tipo</TableCell><TableCell align="right">Monto</TableCell><TableCell align="right">Acciones</TableCell></TableRow></TableHead>
+            <TableBody>{filtered.map((item) => {
+              const category = categories.find((entry) => entry.id === item.categoryId)
+              return <TableRow key={item.id} hover>
+                <TableCell sx={{ fontWeight: 550 }}>{item.description}</TableCell>
+                <TableCell>{category?.name ?? 'Sin categoría'}</TableCell>
+                <TableCell>{item.date}</TableCell>
+                <TableCell>{item.type === 'income' ? 'Ingreso' : 'Gasto'}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{item.type === 'income' ? '+' : '−'}{formatMoney(item.amount, profile.currency)}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                  <IconButton aria-label={`Editar ${item.description}`} onClick={() => openEdit(item)} size="small"><EditOutlinedIcon fontSize="small" /></IconButton>
+                  <IconButton aria-label={`Eliminar ${item.description}`} onClick={() => deleteTransaction(item.id)} size="small"><DeleteOutlineRoundedIcon fontSize="small" /></IconButton>
                 </TableCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            })}{filtered.length === 0 && <TableRow><TableCell colSpan={6} align="center" sx={{ py: 6, color: 'text.secondary' }}>No hay movimientos que coincidan con estos filtros.</TableCell></TableRow>}</TableBody>
+          </Table>
+        </TableContainer>
+      </Card>
 
-      <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
-        <DialogTitle>{editing ? 'Editar transacción' : 'Nueva transacción'}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            {formError && <Alert severity="error">{formError}</Alert>}
-            <TextField select label="Tipo" name="type" value={form.type} onChange={onChange} fullWidth>
-              <MenuItem value="INCOME">Ingreso</MenuItem>
-              <MenuItem value="EXPENSE">Gasto</MenuItem>
-            </TextField>
-            <TextField label="Monto" name="amount" type="number" value={form.amount} onChange={onChange} fullWidth inputProps={{ min: 0, step: '0.01' }} required />
-            <TextField label="Descripción" name="description" value={form.description} onChange={onChange} fullWidth />
-            <TextField label="Fecha" name="date" type="date" value={form.date} onChange={onChange} fullWidth InputLabelProps={{ shrink: true }} required />
-            <TextField select label="Categoría" name="categoryId" value={form.categoryId} onChange={onChange} fullWidth required>
-              {categories.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
-            </TextField>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={close} disabled={saving}>Cancelar</Button>
-          <Button onClick={handleSave} variant="contained" disabled={saving || !form.categoryId}>{saving ? 'Guardando...' : 'Guardar'}</Button>
-        </DialogActions>
+      <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="sm">
+        <DialogTitle>{editing ? 'Editar movimiento' : 'Nuevo movimiento'}</DialogTitle>
+        <Stack component="form" onSubmit={handleSubmit}>
+          <DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
+            <TextField label="Descripción" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} required autoFocus />
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Monto" type="number" inputProps={{ min: 1, step: 'any' }} value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} required /></Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><FormControl fullWidth><InputLabel>Tipo</InputLabel><Select label="Tipo" value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value, categoryId: '' })}><MenuItem value="expense">Gasto</MenuItem><MenuItem value="income">Ingreso</MenuItem></Select></FormControl></Grid>
+            </Grid>
+            <FormControl fullWidth required><InputLabel>Categoría</InputLabel><Select label="Categoría" value={form.categoryId} onChange={(event) => setForm({ ...form, categoryId: event.target.value })}>{formCategories.map((category) => <MenuItem key={category.id} value={category.id}>{category.name}</MenuItem>)}</Select></FormControl>
+            <TextField label="Fecha" type="date" InputLabelProps={{ shrink: true }} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required />
+          </Stack></DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2.5 }}><Button color="inherit" onClick={closeDialog}>Cancelar</Button><Button variant="contained" color="inherit" type="submit">Guardar</Button></DialogActions>
+        </Stack>
       </Dialog>
     </Stack>
   )
+}
+
+function BoxHeader({ title, subtitle }) {
+  return <Stack><Typography variant="overline" color="text.secondary" sx={{ letterSpacing: '0.13em', fontWeight: 600 }}>FINANZAS PERSONALES</Typography><Typography variant="h4" sx={{ mt: 0.5, fontWeight: 650, letterSpacing: '-0.05em' }}>{title}</Typography><Typography color="text.secondary" sx={{ mt: 0.75 }}>{subtitle}</Typography></Stack>
 }
