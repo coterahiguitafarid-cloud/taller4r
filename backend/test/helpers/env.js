@@ -1,0 +1,6 @@
+process.env.NODE_ENV = 'test'
+process.env.JWT_SECRET = 'test-secret-con-suficiente-longitud-1234567890'
+process.env.JWT_ACCESS_EXPIRES_IN = '15m'
+process.env.JWT_REFRESH_EXPIRES_DAYS = '7'
+process.env.BCRYPT_SALT_ROUNDS = '10'
+process.env.DISABLE_RATE_LIMIT = 'true'
