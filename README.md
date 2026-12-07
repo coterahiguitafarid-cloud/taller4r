@@ -1,4 +1,4 @@
-﻿# Administrador de Finanzas Personales
+# Administrador de Finanzas Personales
 
 Aplicación web para gestionar ingresos, egresos, categorías y presupuestos mensuales.  
 Proyecto del Taller 4: Desarrollo backend y frontend + DB + GitHub + Deploy.
