@@ -1,28 +1,26 @@
-# Administrador de Finanzas Personales
+# 💰 Administrador de Finanzas Personales
 
 Aplicación web para gestionar ingresos, egresos, categorías y presupuestos mensuales.  
-Proyecto del Taller 4: desarrollo backend y frontend + base de datos + GitHub + despliegue.
+Proyecto del **Taller 4**: desarrollo backend y frontend + base de datos + GitHub + despliegue.
 
-## Integrantes
+## 👥 Integrantes
 
-- <!-- Nombre 1 -->
-- <!-- Nombre 2 -->
-- <!-- Nombre 3 -->
-- <!-- Nombre 4 -->
-- <!-- Nombre 5 -->
+- Farid Daniel Cotera Higuita
+- Alejandro Mesa Gutierrez
+- Thomas Cano Zapata
 
-## Descripción
+## 📝 Descripción
 
 La aplicación permite:
 
-- Registro e inicio de sesión con JWT, refresh token persistido y sesión restaurada al recargar.
-- Configuración del perfil (nombre, moneda y presupuesto base) guardada en la base de datos.
-- Dashboard con balance del mes, indicadores y resumen de gastos por categoría (endpoint `/api/transactions/summary`).
-- CRUD de transacciones (ingresos/gastos) con filtros en el servidor: fecha, tipo, categoría y búsqueda por texto.
-- CRUD de categorías de ingreso/gasto y presupuestos mensuales por categoría, con alerta visual al acercarse o superar el límite.
-- Instalable como PWA (manifiesto, ícono y service worker).
+- 🔐 Registro e inicio de sesión con JWT, refresh token persistido y sesión restaurada al recargar.
+- 👤 Configuración del perfil (nombre, moneda y presupuesto base) guardada en la base de datos.
+- 📊 Dashboard con balance del mes, indicadores y resumen de gastos por categoría (endpoint `/api/transactions/summary`).
+- 💸 CRUD de transacciones (ingresos/gastos) con filtros en el servidor: fecha, tipo, categoría y búsqueda por texto.
+- 🗂️ CRUD de categorías de ingreso/gasto y presupuestos mensuales por categoría, con alerta visual al acercarse o superar el límite.
+- 📲 Instalable como PWA (manifiesto, ícono y service worker).
 
-## Stack técnico
+## 🧰 Stack técnico
 
 - **Frontend:** React + Vite + Material UI (MUI), arquitectura Feature-Based, hooks personalizados, Axios, React Router.
 - **Backend:** Node.js + Express, JWT + bcrypt, validaciones con Zod, Swagger/OpenAPI.
@@ -30,7 +28,7 @@ La aplicación permite:
 - **Deploy:** frontend en Vercel, backend en Render, base de datos PostgreSQL en la nube (Neon).
 - **Calidad:** pruebas automatizadas con `node:test` + Supertest, lint con oxlint.
 
-## Estructura (monorepo)
+## 📁 Estructura (monorepo)
 
 ```text
 taller4r/
@@ -39,7 +37,7 @@ taller4r/
 └── README.md
 ```
 
-## Diagrama Entidad-Relación (DER)
+## 🗄️ Diagrama Entidad-Relación (DER)
 
 ```mermaid
 erDiagram
@@ -100,7 +98,7 @@ erDiagram
     }
 ```
 
-## Instalación local
+## ⚙️ Instalación local
 
 ### Requisitos
 
@@ -143,7 +141,7 @@ npm run dev
 Frontend: `http://localhost:5173`  
 El archivo `frontend/.env` debe apuntar a `http://localhost:4000/api` para trabajar con el backend local.
 
-## Variables de entorno
+## 🔑 Variables de entorno
 
 ### Backend (`backend/.env`)
 
@@ -165,7 +163,7 @@ El archivo `frontend/.env` debe apuntar a `http://localhost:4000/api` para traba
 |---|---|---|
 | `VITE_API_URL` | URL base de la API (incluye `/api`) | `http://localhost:4000/api` (local) / `https://finanzas-api-mo77.onrender.com/api` (producción) |
 
-## Endpoints principales
+## 🔌 Endpoints principales
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -185,7 +183,7 @@ El archivo `frontend/.env` debe apuntar a `http://localhost:4000/api` para traba
 
 La documentación interactiva y completa está en `/api/docs`.
 
-## Scripts
+## 📜 Scripts
 
 ### Backend
 
@@ -206,7 +204,7 @@ npm run preview  # Vista previa de la compilación
 npm run lint     # oxlint
 ```
 
-## Despliegue
+## 🚀 Despliegue
 
 ### Base de datos (Neon)
 
@@ -241,21 +239,21 @@ npm run lint     # oxlint
 `frontend/vercel.json` incluye el rewrite SPA necesario para React Router.  
 La PWA se registra únicamente en compilaciones de producción.
 
-## URLs de producción
+## 🌐 URLs de producción
 
-- **Frontend (Vercel):** <!-- https://...vercel.app -->
+- **Frontend (Vercel):** <!-- pega aquí la URL pública de producción de Vercel -->
 - **Backend (Render):** https://finanzas-api-mo77.onrender.com
 - **Swagger (Backend):** https://finanzas-api-mo77.onrender.com/api/docs
 - **Health check:** https://finanzas-api-mo77.onrender.com/api/health
 
-## GitFlow
+## 🌿 GitFlow
 
 - `main`: versión estable; se actualiza solo con el cierre final del Hito 4.
 - `develop`: rama de integración de todos los hitos.
 - `feature/*`: trabajo por funcionalidad; se integra a `develop` mediante Pull Request.
 - Al finalizar, se abre el PR `develop -> main` (el último merge permitido a `main`).
 
-## Estado de hitos
+## ✅ Estado de hitos
 
 - **Hito 1:** base del monorepo, GitFlow y arquitectura inicial.
 - **Hito 2:** backend API, base de datos relacional, autenticación JWT y Swagger.
