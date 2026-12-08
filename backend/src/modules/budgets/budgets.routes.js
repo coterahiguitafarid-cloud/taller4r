@@ -1,4 +1,4 @@
-﻿import { Router } from 'express'
+import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth } from '../../middleware/auth.js'
 import { validate } from '../../middleware/validate.js'
@@ -36,6 +36,71 @@ function serialize(b) {
   }
 }
 
+/**
+ * @openapi
+ * /api/budgets:
+ *   get:
+ *     summary: Listar presupuestos mensuales
+ *     tags: [Budgets]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: month
+ *         schema: { type: integer, minimum: 1, maximum: 12 }
+ *       - in: query
+ *         name: year
+ *         schema: { type: integer, example: 2026 }
+ *     responses:
+ *       200:
+ *         description: Lista de presupuestos
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 budgets:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Budget'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ *   post:
+ *     summary: Crear o actualizar un presupuesto
+ *     description: Hace upsert por usuario, categoría, mes y año.
+ *     tags: [Budgets]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/BudgetRequest'
+ *           example:
+ *             categoryId: clx0a1b2c3d4e5f6g7h8i9j0
+ *             month: 12
+ *             year: 2026
+ *             limit: 900000
+ *     responses:
+ *       201:
+ *         description: Presupuesto guardado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 budget:
+ *                   $ref: '#/components/schemas/Budget'
+ *       400:
+ *         description: Categoría inválida para este usuario
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ */
 router.get('/', validate(listSchema, 'query'), asyncHandler(async (req, res) => {
   const prisma = req.app.locals.prisma
   const where = { userId: req.user.id }
@@ -59,6 +124,62 @@ router.post('/', validate(upsertSchema), asyncHandler(async (req, res) => {
   res.status(201).json({ budget: serialize(budget) })
 }))
 
+/**
+ * @openapi
+ * /api/budgets/{id}:
+ *   put:
+ *     summary: Actualizar el límite de un presupuesto
+ *     tags: [Budgets]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [limit]
+ *             properties:
+ *               limit: { type: number, exclusiveMinimum: 0, example: 1000000 }
+ *     responses:
+ *       200:
+ *         description: Presupuesto actualizado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 budget:
+ *                   $ref: '#/components/schemas/Budget'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ *   delete:
+ *     summary: Eliminar un presupuesto
+ *     tags: [Budgets]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       204:
+ *         description: Presupuesto eliminado
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 router.put('/:id', validate(idParam, 'params'), validate(upsertSchema.partial().extend({ limit: z.coerce.number().positive() })), asyncHandler(async (req, res) => {
   const prisma = req.app.locals.prisma
   const existing = await prisma.budget.findFirst({ where: { id: req.params.id, userId: req.user.id } })

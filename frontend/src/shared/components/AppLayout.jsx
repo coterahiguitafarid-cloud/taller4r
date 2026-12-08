@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { AppBar, BottomNavigation, BottomNavigationAction, Box, Button, Container, Divider, Fade, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Stack, Toolbar, Typography } from '@mui/material'
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined'
 import AppsOutlinedIcon from '@mui/icons-material/AppsOutlined'
@@ -42,10 +42,7 @@ export default function AppLayout({ children }) {
   const activeNav = location.pathname === '/' ? (location.hash ? `/${location.hash}` : '/') : ''
   const [menuAnchor, setMenuAnchor] = useState(null)
   const [isSigningOut, setIsSigningOut] = useState(false)
-  const signOutTimer = useRef(null)
   const menuOpen = Boolean(menuAnchor)
-
-  useEffect(() => () => window.clearTimeout(signOutTimer.current), [])
 
   const closeMenu = () => setMenuAnchor(null)
   const goTo = (path, options) => {
@@ -53,14 +50,15 @@ export default function AppLayout({ children }) {
     navigate(path, options)
   }
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
     closeMenu()
     setIsSigningOut(true)
-    signOutTimer.current = window.setTimeout(() => {
-      signOut()
+    try {
+      await signOut()
       navigate('/')
+    } finally {
       setIsSigningOut(false)
-    }, 1350)
+    }
   }
 
   return (

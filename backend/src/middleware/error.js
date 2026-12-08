@@ -1,4 +1,4 @@
-﻿import { AppError } from '../utils/AppError.js'
+import { AppError } from '../utils/AppError.js'
 
 export function notFound(req, res, next) {
   next(new AppError(404, `Ruta no encontrada: ${req.method} ${req.originalUrl}`))

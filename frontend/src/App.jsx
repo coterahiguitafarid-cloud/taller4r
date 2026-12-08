@@ -1,4 +1,5 @@
-﻿import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { CircularProgress, Stack } from '@mui/material'
 import AppLayout from './shared/components/AppLayout.jsx'
 import DashboardPage from './features/dashboard/pages/DashboardPage.jsx'
 import HomePage from './features/home/pages/HomePage.jsx'
@@ -8,8 +9,16 @@ import AuthPage from './features/auth/pages/AuthPage.jsx'
 import { FinanceProvider, useFinance } from './shared/state/FinanceContext.jsx'
 
 function ProtectedRoute({ children }) {
-  const { user } = useFinance()
+  const { user, initializing } = useFinance()
   const location = useLocation()
+
+  if (initializing) {
+    return (
+      <Stack alignItems="center" justifyContent="center" sx={{ minHeight: '40vh' }}>
+        <CircularProgress size={28} />
+      </Stack>
+    )
+  }
 
   return user ? children : <Navigate to="/auth" replace state={{ from: location }} />
 }

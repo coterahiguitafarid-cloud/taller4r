@@ -1,4 +1,4 @@
-﻿# Backend - Administrador de Finanzas Personales
+# Backend - Administrador de Finanzas Personales
 
 API con Node.js + Express + Prisma + PostgreSQL + Swagger.
 
