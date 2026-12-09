@@ -1,4 +1,4 @@
-﻿generator client {
+generator client {
   provider = "prisma-client-js"
 }
 
@@ -24,11 +24,13 @@ model User {
   categories     Category[]
   transactions   Transaction[]
   budgets        Budget[]
+  sessions       Session[]
 }
 
 model Category {
   id           String        @id @default(cuid())
   name         String
+  type         TransactionType @default(EXPENSE)
   color        String?
   userId       String
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -73,4 +75,20 @@ model Budget {
 
   @@unique([userId, categoryId, month, year])
   @@index([userId, year, month])
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
 }
