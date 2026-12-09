@@ -129,7 +129,7 @@ async function ensureCategory(prisma, userId, categoryId) {
  */
 router.get('/', validate(listSchema, 'query'), asyncHandler(async (req, res) => {
   const prisma = req.app.locals.prisma
-  const { from, to, type, categoryId, search } = req.query
+  const { from, to, type, categoryId, search } = req.validatedQuery
   const where = { userId: req.user.id }
   if (type) where.type = type
   if (categoryId) where.categoryId = categoryId
