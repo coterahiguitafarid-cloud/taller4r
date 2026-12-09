@@ -22,6 +22,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   if (new URL(request.url).origin !== self.location.origin) return
 
+  const url = new URL(request.url)
+  // Nunca guardes respuestas privadas de la API en el caché compartido.
+  if (url.pathname.startsWith('/api/')) return
+  if (request.mode !== 'navigate' && !APP_SHELL.includes(url.pathname)) return
+
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request)
       .then((response) => {

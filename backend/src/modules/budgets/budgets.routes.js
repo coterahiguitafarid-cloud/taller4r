@@ -104,8 +104,8 @@ function serialize(b) {
 router.get('/', validate(listSchema, 'query'), asyncHandler(async (req, res) => {
   const prisma = req.app.locals.prisma
   const where = { userId: req.user.id }
-  if (req.query.month) where.month = req.query.month
-  if (req.query.year) where.year = req.query.year
+  if (req.validatedQuery.month) where.month = req.validatedQuery.month
+  if (req.validatedQuery.year) where.year = req.validatedQuery.year
   const budgets = await prisma.budget.findMany({ where, include: { category: true }, orderBy: [{ year: 'desc' }, { month: 'desc' }] })
   res.json({ budgets: budgets.map(serialize) })
 }))

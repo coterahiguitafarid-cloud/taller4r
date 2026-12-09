@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { api, clearSession, getApiError, getStoredSession, setSession } from '../services/api.js'
+import { api, clearSession, getApiError, getStoredSession, renewStoredSession, setSession } from '../services/api.js'
 
 const FinanceContext = createContext(null)
 
@@ -56,7 +56,7 @@ export function FinanceProvider({ children }) {
   const [budgets, setBudgets] = useState([])
   const [summary, setSummary] = useState(emptySummary)
   const [summaryMonth, setSummaryMonth] = useState(currentMonth())
-  const [initializing, setInitializing] = useState(Boolean(stored.accessToken))
+  const [initializing, setInitializing] = useState(Boolean(stored.accessToken || stored.refreshToken))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -120,13 +120,14 @@ export function FinanceProvider({ children }) {
     window.addEventListener('auth:logout', onLogout)
 
     const session = getStoredSession()
-    if (!session.accessToken) {
+    if (!session.accessToken && !session.refreshToken) {
       setInitializing(false)
       return () => window.removeEventListener('auth:logout', onLogout)
     }
 
     ;(async () => {
       try {
+        if (!session.accessToken && session.refreshToken) await renewStoredSession()
         const { data } = await api.get('/users/me')
         if (!active) return
         applyUser(data.user)
@@ -138,8 +139,12 @@ export function FinanceProvider({ children }) {
         ])
       } catch (loadError) {
         if (!active) return
-        clearSession()
-        onLogout()
+        // Un fallo de red o un 5xx no invalida por sí mismo una sesión.
+        // Solo descartamos credenciales cuando el servidor rechaza el acceso.
+        if (loadError.response?.status === 401) {
+          clearSession()
+          onLogout()
+        }
         setError(getApiError(loadError, 'No se pudo restaurar la sesión'))
       } finally {
         if (active) setInitializing(false)

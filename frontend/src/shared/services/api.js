@@ -48,6 +48,22 @@ api.interceptors.request.use((config) => {
 
 let refreshing = null
 
+export function renewStoredSession() {
+  const refreshToken = localStorage.getItem(REFRESH_KEY)
+  if (!refreshToken) return Promise.reject(new Error('No hay una sesión para renovar'))
+
+  if (!refreshing) {
+    refreshing = api.post('/auth/refresh', { refreshToken })
+      .then(({ data }) => {
+        setSession(data)
+        return data
+      })
+      .finally(() => { refreshing = null })
+  }
+
+  return refreshing
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -59,9 +75,7 @@ api.interceptors.response.use(
     if (status === 401 && refreshToken && !original._retry && !isAuthCall) {
       original._retry = true
       try {
-        refreshing = refreshing || api.post('/auth/refresh', { refreshToken }).then((response) => response.data)
-        const session = await refreshing
-        setSession(session)
+        const session = await renewStoredSession()
         original.headers = { ...(original.headers || {}), Authorization: `Bearer ${session.accessToken}` }
         return api(original)
       } catch (refreshError) {

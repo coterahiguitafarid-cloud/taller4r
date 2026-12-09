@@ -17,7 +17,13 @@ export function validate(schema, source = 'body') {
       return next(new AppError(422, 'Datos de entrada inválidos', details))
     }
 
-    req[source] = result.data
+    // Express 5 expone req.query mediante un getter de solo lectura. Guarda
+    // los valores validados aparte y deja el resto de fuentes compatibles.
+    if (source === 'query') {
+      req.validatedQuery = result.data
+    } else {
+      req[source] = result.data
+    }
     return next()
   }
 }
