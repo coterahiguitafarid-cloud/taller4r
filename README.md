@@ -8,6 +8,7 @@ Proyecto del **Taller 4**: desarrollo backend y frontend + base de datos + GitHu
 - Farid Daniel Cotera Higuita
 - Alejandro Mesa Gutierrez
 - Thomas Cano Zapata
+- Jose david marin
 
 ## 📝 Descripción
 
